@@ -226,8 +226,6 @@ class SDMMethods {
   bool sdm_microphysics(const P proc, const unsigned int t_sdm, const unsigned int t_next,
                         const viewd_gbx d_gbxs, const subviewd_supers domainsupers,
                         const SDMMo mo) const {
-    // TODO(ALL) use scratch space for parallel region(?)
-    const size_t ngbxs(d_gbxs.extent(0));
     const auto functor = SDMMicrophysicsFunctor{proc, t_sdm, t_next, d_gbxs, domainsupers, mo};
 
     auto any_nsupers_change = bool{false};
