@@ -35,3 +35,6 @@ Header file: ``<libs/superdrops/collisions/feistel.hpp>``
 
 .. doxygenfunction:: feistel::mix
    :project: superdrops
+
+.. doxygenfunction:: feistel::mix32
+   :project: superdrops
