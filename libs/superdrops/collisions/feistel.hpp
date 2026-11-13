@@ -37,6 +37,18 @@ KOKKOS_INLINE_FUNCTION uint64_t mix(uint64_t x) {
 }
 
 /**
+ * @brief Scrambles the bits of a 32-bit number (lowbias32 from Chris Wellons' hash-prospector,
+ * https://github.com/skeeto/hash-prospector).
+ */
+KOKKOS_INLINE_FUNCTION uint32_t mix32(uint32_t x) {
+  x ^= x >> 16;
+  x *= uint32_t{0x7FEB352D};
+  x ^= x >> 15;
+  x *= uint32_t{0x846CA68B};
+  return x ^ (x >> 16);
+}
+
+/**
  * @brief Number of bits in each half, h, so that the padded domain n = 4^h >= m (and h >= 1).
  */
 KOKKOS_INLINE_FUNCTION unsigned int half_bits(const uint64_t m) {
@@ -48,10 +60,10 @@ KOKKOS_INLINE_FUNCTION unsigned int half_bits(const uint64_t m) {
 }
 
 /** the NROUNDS round keys of one shuffle */
-using RoundKeys = Kokkos::Array<uint64_t, NROUNDS>;
+using RoundKeys = Kokkos::Array<uint32_t, NROUNDS>;
 
 /**
- * @brief Makes the round keys k_r = mix(base + r) once, so that the bijection does not
+ * @brief Makes the round keys k_r = mix(base + r) (low 32 bits) once, so that the bijection does not
  * recompute them for every index.
  *
  * @param base Random 64-bit number from which the round keys are made.
@@ -60,7 +72,7 @@ using RoundKeys = Kokkos::Array<uint64_t, NROUNDS>;
 KOKKOS_INLINE_FUNCTION RoundKeys round_keys(const uint64_t base) {
   auto keys = RoundKeys{};
   for (unsigned int r = 0; r < NROUNDS; ++r) {
-    keys[r] = mix(base + r);
+    keys[r] = static_cast<uint32_t>(mix(base + r));
   }
   return keys;
 }
@@ -69,7 +81,9 @@ KOKKOS_INLINE_FUNCTION RoundKeys round_keys(const uint64_t base) {
  * @brief Feistel bijection on {0, ..., 4^h - 1}.
  *
  * Splits i into left and right halves of h bits each and applies NROUNDS rounds of
- * (L, R) -> (R, L ^ F(R, k_r)) with round function F(R, k) = mix(R ^ k) & mask.
+ * (L, R) -> (R, L ^ F(R, k_r)) with round function F(R, k) = mix32(R ^ k) & mask.
+ * Works in 32 bits (h <= 16, which holds for any nsupers a uint32_t shuffle_idx_t can index),
+ * which is faster than 64 bits on CPUs (SIMD) and GPUs (native 32-bit multiplies).
  *
  * @param i Input index, i < 4^h.
  * @param keys Round keys from round_keys(base).
@@ -78,15 +92,15 @@ KOKKOS_INLINE_FUNCTION RoundKeys round_keys(const uint64_t base) {
  */
 KOKKOS_INLINE_FUNCTION uint64_t bijection(const uint64_t i, const RoundKeys& keys,
                                           const unsigned int h) {
-  const auto mask = (uint64_t{1} << h) - 1;
-  auto L = i >> h;
-  auto R = i & mask;
+  const auto mask = (uint32_t{1} << h) - 1;
+  auto L = static_cast<uint32_t>(i >> h);
+  auto R = static_cast<uint32_t>(i) & mask;
   for (unsigned int r = 0; r < NROUNDS; ++r) {
-    const auto newR = L ^ (mix(R ^ keys[r]) & mask);
+    const auto newR = L ^ (mix32(R ^ keys[r]) & mask);
     L = R;
     R = newR;
   }
-  return (L << h) | R;
+  return (uint64_t{L} << h) | R;
 }
 
 }  // namespace feistel
