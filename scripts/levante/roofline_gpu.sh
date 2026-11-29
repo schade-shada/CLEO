@@ -140,3 +140,9 @@ echo "=== build:    ${CLEO_PATH2BUILD} ==="
 echo "=== report:   ${report}.ncu-rep ==="
 echo "KOKKOS_TOOLS_LIBS=${KOKKOS_TOOLS_LIBS}"
 (cd "${CLEO_PATH2BUILD}" && run_cleo_jobs "${steps}" "${example}" "${buildtype}" "${compilername}")
+
+# export the report as CSV (one row per kernel launch, one column per metric)
+if [[ -f "${report}.ncu-rep" ]]; then
+  "${ncu_bin}" --import "${report}.ncu-rep" --csv --page raw > "${report}.csv"
+  echo "=== csv:      ${report}.csv ==="
+fi
