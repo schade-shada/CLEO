@@ -25,9 +25,10 @@
 ###   Submit from the CLEO root directory, or export CLEO_PATH2CLEO.
 ###
 ### Runs constthermo2d once per memory-sized config in 'configs' below,
-### each in its own build folder, <CLEO_PATH2CLEO>/build_const2d_<config>_cpu/.
+### each in its own build folder, <CLEO_BUILDROOT>/build_const2d_<config>_cpu/,
+### by default on scratch: /scratch/<first letter of $USER>/$USER/cleo_perf.
 ### The Kokkos kernel timer writes its <hostname>-<pid>.dat into that
-### build folder. Read it with kokkos-tools-install/bin/kp_reader.
+### build folder. Read it with kp_reader from the Kokkos Tools install.
 ###
 ### The vanilla configs set num_threads: 8 (for the Mac). Each config is
 ### copied into its build folder with num_threads set to CLEO_NUM_THREADS
@@ -49,22 +50,17 @@ set -e
 ### ------------- paths (EDIT THESE FOR YOUR SITE) ---------- ###
 # Resolve paths from the submission directory while allowing site-specific overrides.
 # Replace the <...> placeholders (or export the variables before running/submitting).
-export CLEO_PATH2CLEO="${CLEO_PATH2CLEO:-${SLURM_SUBMIT_DIR:-$(pwd)}}"
-export CLEO_PYTHON="${CLEO_PYTHON:-${CLEO_PATH2CLEO}/.venv/bin/python3}"
-export CLEO_YACYAXTROOT="${CLEO_YACYAXTROOT:-<PATH/TO/YACYAXT/INSTALL>}"
-kokkos_tools_install="${CLEO_PATH2CLEO}/kokkos-tools/kokkos-tools-install"
-if [[ -z "${KOKKOS_TOOLS_LIBS}" ]]; then
-  for libdir in lib lib64; do
-    if [[ -f "${kokkos_tools_install}/${libdir}/libkp_kernel_timer.so" ]]; then
-      export KOKKOS_TOOLS_LIBS="${kokkos_tools_install}/${libdir}/libkp_kernel_timer.so"
-    fi
-  done
-fi
-if [[ -z "${KOKKOS_TOOLS_LIBS}" ]]; then
-  echo "Error: libkp_kernel_timer.so not found in ${kokkos_tools_install}/lib(64)."
-  echo "Build Kokkos Tools there or export KOKKOS_TOOLS_LIBS."
+export CLEO_PATH2CLEO="${CLEO_PATH2CLEO:-/home/m/m301159/CLEO}"
+export CLEO_PYTHON="${CLEO_PYTHON:-/home/m/m301159/CLEO_profiling/CLEO/.venv/bin/python3}"
+export CLEO_YACYAXTROOT="${CLEO_YACYAXTROOT:-/home/m/m301159/yacyaxt}"
+export KOKKOS_TOOLS_LIBS="${KOKKOS_TOOLS_LIBS:-/home/m/m301159/CLEO_profiling/kokkos-tools/kokkos-tools-install/lib64/libkp_kernel_timer.so}"
+if [[ ! -f "${KOKKOS_TOOLS_LIBS}" ]]; then
+  echo "Error: Kokkos kernel timer not found: ${KOKKOS_TOOLS_LIBS}"
+  echo "Build and install Kokkos Tools or export KOKKOS_TOOLS_LIBS."
   exit 1
 fi
+# build folders go here (scratch by default; keep the timer .dat files elsewhere)
+export CLEO_BUILDROOT="${CLEO_BUILDROOT:-/scratch/${USER:0:1}/${USER}/cleo_perf}"
 ### -------------------------------------------------------- ###
 
 ### ----------- optional settings (defaults are fine) ------- ###
@@ -114,7 +110,7 @@ echo "KOKKOS_TOOLS_LIBS=${KOKKOS_TOOLS_LIBS}"
 echo "num_threads=${num_threads}"
 
 for config in "${configs[@]}"; do
-  export CLEO_PATH2BUILD="${CLEO_PATH2CLEO}/build_const2d_${config}_cpu/"
+  export CLEO_PATH2BUILD="${CLEO_BUILDROOT}/build_const2d_${config}_cpu/"
   mkdir -p "${CLEO_PATH2BUILD}"
   export CLEO_CONFIG="${CLEO_PATH2BUILD}/const2d_${config}.yaml"
   sed -E "s/^([[:space:]]*num_threads[[:space:]]*:[[:space:]]*)[0-9]+/\1${num_threads}/" \

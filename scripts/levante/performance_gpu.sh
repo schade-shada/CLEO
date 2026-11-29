@@ -26,11 +26,12 @@
 ###   Submit from the CLEO root directory, or export CLEO_PATH2CLEO.
 ###
 ### Runs constthermo2d once per memory-sized config in 'configs' below,
-### each in its own build folder, <CLEO_PATH2CLEO>/build_const2d_<config>_gpu/.
+### each in its own build folder, <CLEO_BUILDROOT>/build_const2d_<config>_gpu/,
+### by default on scratch: /scratch/<first letter of $USER>/$USER/cleo_perf.
 ### CUDA build on one A100 80 GB (every run on the same GPU model); same configs as the CPU runs, unchanged
 ### (num_threads only affects the host backend, not the GPU kernels).
 ### The Kokkos kernel timer writes its <hostname>-<pid>.dat into that
-### build folder. Read it with kokkos-tools-install/bin/kp_reader.
+### build folder. Read it with kp_reader from the Kokkos Tools install.
 ###
 ### Inputs: by default the GPU runs reuse the input files the CPU job
 ### (performance_cpu.sh) wrote into build_const2d_<config>_cpu/, so run the
@@ -54,22 +55,17 @@ set -e
 ### ------------- paths (EDIT THESE FOR YOUR SITE) ---------- ###
 # Resolve paths from the submission directory while allowing site-specific overrides.
 # Replace the <...> placeholders (or export the variables before running/submitting).
-export CLEO_PATH2CLEO="${CLEO_PATH2CLEO:-${SLURM_SUBMIT_DIR:-$(pwd)}}"
-export CLEO_PYTHON="${CLEO_PYTHON:-${CLEO_PATH2CLEO}/.venv/bin/python3}"
-export CLEO_YACYAXTROOT="${CLEO_YACYAXTROOT:-<PATH/TO/YACYAXT/INSTALL>}"
-kokkos_tools_install="${CLEO_PATH2CLEO}/kokkos-tools/kokkos-tools-install"
-if [[ -z "${KOKKOS_TOOLS_LIBS}" ]]; then
-  for libdir in lib lib64; do
-    if [[ -f "${kokkos_tools_install}/${libdir}/libkp_kernel_timer.so" ]]; then
-      export KOKKOS_TOOLS_LIBS="${kokkos_tools_install}/${libdir}/libkp_kernel_timer.so"
-    fi
-  done
-fi
-if [[ -z "${KOKKOS_TOOLS_LIBS}" ]]; then
-  echo "Error: libkp_kernel_timer.so not found in ${kokkos_tools_install}/lib(64)."
-  echo "Build Kokkos Tools there or export KOKKOS_TOOLS_LIBS."
+export CLEO_PATH2CLEO="${CLEO_PATH2CLEO:-/home/m/m301159/CLEO}"
+export CLEO_PYTHON="${CLEO_PYTHON:-/home/m/m301159/CLEO_profiling/CLEO/.venv/bin/python3}"
+export CLEO_YACYAXTROOT="${CLEO_YACYAXTROOT:-/home/m/m301159/yacyaxt}"
+export KOKKOS_TOOLS_LIBS="${KOKKOS_TOOLS_LIBS:-/home/m/m301159/CLEO_profiling/kokkos-tools/kokkos-tools-install/lib64/libkp_kernel_timer.so}"
+if [[ ! -f "${KOKKOS_TOOLS_LIBS}" ]]; then
+  echo "Error: Kokkos kernel timer not found: ${KOKKOS_TOOLS_LIBS}"
+  echo "Build and install Kokkos Tools or export KOKKOS_TOOLS_LIBS."
   exit 1
 fi
+# build folders go here (scratch by default; keep the timer .dat files elsewhere)
+export CLEO_BUILDROOT="${CLEO_BUILDROOT:-/scratch/${USER:0:1}/${USER}/cleo_perf}"
 ### -------------------------------------------------------- ###
 
 ### ----------- optional settings (defaults are fine) ------- ###
@@ -117,10 +113,10 @@ echo "KOKKOS_TOOLS_LIBS=${KOKKOS_TOOLS_LIBS}"
 
 for config in "${configs[@]}"; do
   export CLEO_CONFIG="${config_dir}/const2d_${config}.yaml"
-  export CLEO_PATH2BUILD="${CLEO_PATH2CLEO}/build_const2d_${config}_gpu/"
+  export CLEO_PATH2BUILD="${CLEO_BUILDROOT}/build_const2d_${config}_gpu/"
   mkdir -p "${CLEO_PATH2BUILD}"
   if [[ "${steps}" == *run* && "${steps}" != *inputs* ]]; then
-    cpu_config="${CLEO_PATH2CLEO}/build_const2d_${config}_cpu/tmp/const2d_config.yaml"
+    cpu_config="${CLEO_BUILDROOT}/build_const2d_${config}_cpu/tmp/const2d_config.yaml"
     if [[ ! -f "${cpu_config}" ]]; then
       echo "Error: ${cpu_config} not found. Run performance_cpu.sh for ${config} first,"
       echo "or add 'inputs' to the steps to generate this build's own input files."
