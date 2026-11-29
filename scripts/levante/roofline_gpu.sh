@@ -109,7 +109,7 @@ sm__sass_thread_inst_executed_op_fmul_pred_on.sum,\
 dram__bytes.sum,dram__bytes.sum.per_second"
 
 mkdir -p "${ncu_output}"
-report="${ncu_output}/constthermo2d_${process}_${config}"
+report="${ncu_output}/constthermo2d_${process}_${config}_feistel"
 # all timesteps: no kernel count limit (-c) and no --kill
 export CLEO_RUN_PREFIX="${ncu_bin} --nvtx --nvtx-include ${region}/ \
 --replay-mode kernel --cache-control none --set roofline --metrics ${metrics} \
@@ -119,7 +119,7 @@ export CLEO_RUN_PREFIX="${ncu_bin} --nvtx --nvtx-include ${region}/ \
 source "${CLEO_PATH2CLEO}/scripts/common/run_jobs.sh"
 
 export CLEO_CONFIG="${config_dir}/const2d_${config}.yaml"
-build_name="build_const2d_${config}_roofline_${process}"
+build_name="build_const2d_${config}_roofline_${process}_feistel"
 export CLEO_PATH2BUILD="${CLEO_BUILDROOT}/${build_name}/"
 mkdir -p "${CLEO_PATH2BUILD}"
 if [[ "${steps}" == *run* && "${steps}" != *inputs* ]]; then
