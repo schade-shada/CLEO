@@ -51,9 +51,9 @@ set -e
 # Resolve paths from the submission directory while allowing site-specific overrides.
 # Replace the <...> placeholders (or export the variables before running/submitting).
 export CLEO_PATH2CLEO="${CLEO_PATH2CLEO:-/home/m/m301159/CLEO}"
-export CLEO_PYTHON="${CLEO_PYTHON:-/home/m/m301159/CLEO_profiling/CLEO/.venv/bin/python3}"
+export CLEO_PYTHON="${CLEO_PYTHON:-${CLEO_PATH2CLEO}/.venv/bin/python3}"
 export CLEO_YACYAXTROOT="${CLEO_YACYAXTROOT:-/home/m/m301159/yacyaxt}"
-export KOKKOS_TOOLS_LIBS="${KOKKOS_TOOLS_LIBS:-/home/m/m301159/CLEO_profiling/kokkos-tools/kokkos-tools-install/lib64/libkp_kernel_timer.so}"
+export KOKKOS_TOOLS_LIBS="${KOKKOS_TOOLS_LIBS:-${CLEO_PATH2CLEO}/kokkos-tools/kokkos-tools-install/lib64/libkp_kernel_timer.so}"
 if [[ ! -f "${KOKKOS_TOOLS_LIBS}" ]]; then
   echo "Error: Kokkos kernel timer not found: ${KOKKOS_TOOLS_LIBS}"
   echo "Build and install Kokkos Tools or export KOKKOS_TOOLS_LIBS."
