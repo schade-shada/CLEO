@@ -35,6 +35,9 @@
 ### Environment:
 ###   CLEO_PYTHON     python to run the example scripts (default: <path2CLEO>/.venv/bin/python3)
 ###   CLEO_MAKE_JOBS  parallel make jobs                   (default: machine)
+###   CLEO_RUN_PREFIX command to wrap the run step in, e.g. a profiler such as
+###                   "ncu --set roofline -o report" (default: none). Only the
+###                   run step is wrapped, not inputs or plot.
 ### ============================================================ ###
 
 set -e
@@ -48,6 +51,11 @@ run_python_stage() {
 
   local cmd=("${CLEO_PYTHON}" "${pythonscript}" \
     "${path2CLEO}" "${CLEO_PATH2BUILD}" "${python_args[@]}" "${flag}")
+  if [[ "${flag}" == --do_run_executable && -n "${CLEO_RUN_PREFIX:-}" ]]; then
+    local prefix=()
+    read -r -a prefix <<< "${CLEO_RUN_PREFIX}"
+    cmd=("${prefix[@]}" "${cmd[@]}")
+  fi
   echo "Running: ${cmd[*]}"
   "${cmd[@]}"
 }
